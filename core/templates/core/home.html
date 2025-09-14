@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="home-container">
+    <!-- Main Content -->
+    <div class="main-content-area">
+        {% if user.is_authenticated %}
+        <div class="create-post-card">
+            <form method="POST" enctype="multipart/form-data" class="create-post">
+                {% csrf_token %}
+                {{ form.content }}
+                <div class="post-actions">
+                    <label for="id_image" class="image-upload-btn">
+                        <i class="fas fa-image"></i> Add Image
+                        {{ form.image }}
+                    </label>
+                    <button type="submit">Post</button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="posts-container">
+            {% for post in posts %}
+                <div class="post-card" id="post-{{ post.id }}">
+                    <div class="post-header">
+                        <img src="{{ post.author.profile.profile_pic.url }}" alt="Profile" class="post-author-img">
+                        <div class="post-author-info">
+                            <a href="{% url 'user-profile' username=post.author.username %}" class="post-author">{{ post.author.username }}</a>
+                            <small class="post-date">{{ post.date_posted|timesince }} ago</small>
+                        </div>
+                        {% if user == post.author %}
+                        <div class="post-options">
+                            <button class="post-menu-btn"><i class="fas fa-ellipsis-h"></i></button>
+                            <div class="post-menu">
+                                <a href="{% url 'post-detail' post.id %}">View Post</a>
+                                <a href="#" class="edit-post" data-post-id="{{ post.id }}">Edit Post</a>
+                                <a href="{% url 'delete-post' post.id %}">Delete Post</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="post-content">
+                        <p>{{ post.content }}</p>
+                        {% if post.image %}
+                            <img src="{{ post.image.url }}" alt="Post image" class="post-image">
+                        {% endif %}
+                    </div>
+                    
+                    <div class="post-actions-bar">
+                        <form class="like-form" data-post-id="{{ post.id }}">
+                            {% csrf_token %}
+                            <button type="button" class="like-btn {% if post.user_has_liked %}liked{% endif %}">
+                                <i class="fas fa-heart"></i>
+                                <span class="like-count">{{ post.like_set.count }}</span>
+                            </button>
+                        </form>
+                        <a href="{% url 'post-detail' post.id %}" class="comment-btn">
+                            <i class="fas fa-comment"></i> Comment
+                        </a>
+                    </div>
+                    
+                    {% if post.comments.all %}
+                    <div class="post-comments-preview">
+                        <p><strong>{{ post.comments.first.author.username }}</strong>: {{ post.comments.first.content }}</p>
+                        {% if post.comments.count > 1 %}
+                            <small>View all {{ post.comments.count }} comments</small>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <div class="post-card text-center">
+                    <h3>Welcome to SocialConnect!</h3>
+                    <p>No posts yet. Be the first to share something!</p>
+                    {% if not user.is_authenticated %}
+                    <a href="{% url 'login' %}" class="btn-primary mt-2">Login to Post</a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>   
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Edit post functionality
+document.querySelectorAll('.edit-post').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const postId = this.getAttribute('data-post-id');
+        // Implement edit post modal here
+        alert('Edit post feature coming soon! Post ID: ' + postId);
+    });
+});
+
+// Initialize animations
+document.querySelectorAll('.post-card').forEach((card, index) => {
+    card.style.animationDelay = `${index * 0.1}s`;
+});
+</script>
+{% endblock %}

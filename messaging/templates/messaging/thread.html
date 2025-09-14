@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="message-thread-container">
+    <!-- Thread Header -->
+    <div class="thread-header">
+        <a href="{% url 'inbox' %}" class="back-button">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="thread-user">
+            <img src="{{ other_user.profile.profile_pic.url }}" alt="{{ other_user.username }}" class="user-avatar">
+            <div class="user-info">
+                <h3>{{ other_user.username }}</h3>
+                {% if other_user.profile.bio %}
+                <p class="user-status">{{ other_user.profile.bio }}</p>
+                {% else %}
+                <p class="user-status">Online</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="thread-actions">
+            <button class="action-btn">
+                <i class="fas fa-phone"></i>
+            </button>
+            <button class="action-btn">
+                <i class="fas fa-video"></i>
+            </button>
+            <button class="action-btn">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Messages Container -->
+    <div class="messages-container" id="messagesContainer">
+        <!-- Date Separator -->
+        <div class="date-separator">
+            <span>Today</span>
+        </div>
+
+        <!-- Messages -->
+        {% for message in messages %}
+        <div class="message {% if message.sender == user %}message-sent{% else %}message-received{% endif %}">
+            {% if message.sender != user %}
+            <img src="{{ message.sender.profile.profile_pic.url }}" alt="{{ message.sender.username }}" class="message-avatar">
+            {% endif %}
+            
+            <div class="message-bubble">
+                <p class="message-text">{{ message.content }}</p>
+                <span class="message-time">{{ message.timestamp|time:"H:i" }}</span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="no-messages">
+            <div class="no-messages-content">
+                <i class="fas fa-comments"></i>
+                <h3>No messages yet</h3>
+                <p>Send a message to start the conversation</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Message Input -->
+    <div class="message-input-container">
+        <div class="input-actions">
+            <button class="input-action-btn">
+                <i class="fas fa-paperclip"></i>
+            </button>
+            <button class="input-action-btn">
+                <i class="fas fa-image"></i>
+            </button>
+        </div>
+        <form method="POST" id="messageForm" class="message-form">
+            {% csrf_token %}
+            <div class="input-wrapper">
+                {{ form.content }}
+                <button type="button" class="emoji-btn">
+                    <i class="fas fa-smile"></i>
+                </button>
+            </div>
+            <button type="submit" class="send-btn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const messagesContainer = document.getElementById('messagesContainer');
+    const messageForm = document.getElementById('messageForm');
+    const messageInput = messageForm ? messageForm.querySelector('textarea') : null;
+    
+    // Scroll to bottom of messages
+    if (messagesContainer) {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    // Auto-resize textarea
+    if (messageInput) {
+        messageInput.setAttribute('placeholder', 'Type a message...');
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+    }
+    
+    // AJAX message sending
+    if (messageForm) {
+        messageForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const messageContent = messageInput.value.trim();
+            
+            if (!messageContent) return;
+            
+            // Show sending state
+            const sendBtn = this.querySelector('.send-btn');
+            sendBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+            sendBtn.disabled = true;
+            
+            fetch('{% url "send-message" username=other_user.username %}', {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Reset button state
+                sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                sendBtn.disabled = false;
+                
+                if (data.success) {
+                    // Create new message element
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = 'message message-sent';
+                    messageDiv.innerHTML = `
+                        <div class="message-bubble">
+                            <p class="message-text">${data.message.content}</p>
+                            <span class="message-time">Just now</span>
+                        </div>
+                    `;
+                    
+                    if (messagesContainer) {
+                        // Remove no messages placeholder if it exists
+                        const noMessages = document.querySelector('.no-messages');
+                        if (noMessages) {
+                            noMessages.remove();
+                        }
+                        
+                        // Add date separator if it's the first message of the day
+                        const today = new Date();
+                        const lastMessageDate = document.querySelector('.date-separator');
+                        if (!lastMessageDate || lastMessageDate.textContent !== today.toDateString()) {
+                            const dateSeparator = document.createElement('div');
+                            dateSeparator.className = 'date-separator';
+                            dateSeparator.innerHTML = `<span>Today</span>`;
+                            messagesContainer.appendChild(dateSeparator);
+                        }
+                        
+                        // Add the new message
+                        messagesContainer.appendChild(messageDiv);
+                        
+                        // Clear input and reset height
+                        messageInput.value = '';
+                        messageInput.style.height = 'auto';
+                        
+                        // Scroll to bottom with smooth animation
+                        messagesContainer.scrollTo({
+                            top: messagesContainer.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                } else {
+                    alert('Error sending message: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Reset button state
+                sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                sendBtn.disabled = false;
+                alert('Error sending message. Please try again.');
+            });
+        });
+    }
+
+    // Auto-refresh messages every 5 seconds
+    setInterval(function() {
+        fetch(window.location.href, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const newMessages = doc.querySelectorAll('.message-received');
+            
+            newMessages.forEach(newMessage => {
+                // Check if message already exists
+                const messageContent = newMessage.querySelector('.message-text').textContent;
+                const existingMessages = messagesContainer.querySelectorAll('.message-received .message-text');
+                let messageExists = false;
+                
+                existingMessages.forEach(existingMessage => {
+                    if (existingMessage.textContent === messageContent) {
+                        messageExists = true;
+                    }
+                });
+                
+                if (!messageExists) {
+                    // Remove no messages placeholder if it exists
+                    const noMessages = document.querySelector('.no-messages');
+                    if (noMessages) {
+                        noMessages.remove();
+                    }
+                    
+                    messagesContainer.appendChild(newMessage.cloneNode(true));
+                    
+                    // Scroll to bottom if user is near the bottom
+                    const isNearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 100;
+                    if (isNearBottom) {
+                        messagesContainer.scrollTo({
+                            top: messagesContainer.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                }
+            });
+        });
+    }, 5000);
+});
+</script>
+{% endblock %}

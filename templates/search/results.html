@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div class="search-container">
+        <div class="search-header">
+            <h2>Search Results</h2>
+            <form method="GET" action="{% url 'search' %}" class="search-form">
+                <input type="text" name="q" value="{{ query }}" placeholder="Search users or posts..." class="search-input">
+                <button type="submit" class="search-btn">Search</button>
+            </form>
+        </div>
+
+        {% if query %}
+            <div class="search-results">
+                <div class="results-tabs">
+                    <button class="tab-btn active" data-tab="users">Users ({{ users_count }})</button>
+                    <button class="tab-btn" data-tab="posts">Posts ({{ posts_count }})</button>
+                </div>
+
+                <div class="tab-content">
+                    <div id="users-tab" class="tab-pane active">
+                        {% if results.users %}
+                            <div class="users-list">
+                                {% for user in results.users %}
+                                    <div class="user-result">
+                                        <img src="{{ user.profile.profile_pic.url }}" alt="Profile" class="user-result-img">
+                                        <div class="user-result-info">
+                                            <a href="{% url 'user-profile' username=user.username %}" class="user-result-username">
+                                                {{ user.username }}
+                                            </a>
+                                            {% if user.get_full_name %}
+                                                <p class="user-result-name">{{ user.get_full_name }}</p>
+                                            {% endif %}
+                                            <p class="user-result-bio">{{ user.profile.bio|truncatewords:15 }}</p>
+                                        </div>
+                                        {% if user.is_authenticated and user != request.user %}
+                                            <div class="user-result-actions">
+                                                {% if user in request.user.following.all %}
+                                                    <form method="POST" action="{% url 'unfollow-user' username=user.username %}">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn-unfollow-sm">Unfollow</button>
+                                                    </form>
+                                                {% else %}
+                                                    <form method="POST" action="{% url 'follow-user' username=user.username %}">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn-follow-sm">Follow</button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="no-results">
+                                <p>No users found for "{{ query }}"</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div id="posts-tab" class="tab-pane">
+                        {% if results.posts %}
+                            <div class="posts-results">
+                                {% for post in results.posts %}
+                                    <div class="post-result">
+                                        <div class="post-header">
+                                            <img src="{{ post.author.profile.profile_pic.url }}" alt="Profile" class="post-author-img">
+                                            <div class="post-author-info">
+                                                <a href="{% url 'user-profile' username=post.author.username %}" class="post-author">{{ post.author.username }}</a>
+                                                <small class="post-date">{{ post.date_posted|timesince }} ago</small>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="post-content">
+                                            <p>{{ post.content }}</p>
+                                            {% if post.image %}
+                                                <img src="{{ post.image.url }}" alt="Post image" class="post-image">
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="post-actions">
+                                            <form class="like-form" data-post-id="{{ post.id }}">
+                                                {% csrf_token %}
+                                                <button type="button" class="like-btn {% if post.user_has_liked %}liked{% endif %}">
+                                                    <i class="fas fa-heart"></i>
+                                                    <span class="like-count">{{ post.like_set.count }}</span>
+                                                </button>
+                                            </form>
+                                            <a href="{% url 'post-detail' post.id %}" class="comment-btn">
+                                                <i class="fas fa-comment"></i> {{ post.comments.count }} comments
+                                            </a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="no-results">
+                                <p>No posts found for "{{ query }}"</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="search-prompt">
+                <p>Enter a search term to find users or posts.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tabName = this.getAttribute('data-tab');
+            
+            // Update active tab button
+            tabBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Show corresponding tab pane
+            tabPanes.forEach(pane => {
+                if (pane.id === `${tabName}-tab`) {
+                    pane.classList.add('active');
+                } else {
+                    pane.classList.remove('active');
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

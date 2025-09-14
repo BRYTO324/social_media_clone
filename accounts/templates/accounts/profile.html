@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div class="profile-container">
+        <div class="profile-header">
+            <img class="profile-pic" src="{{ user.profile.profile_pic.url }}" alt="Profile Picture">
+            <div class="profile-info">
+                <h2>{{ user.username }}</h2>
+                <p class="bio">{{ user.profile.bio }}</p>
+                <p class="location">{{ user.profile.location }}</p>
+                {% if user.profile.birth_date %}
+                    <p class="birth-date">Born: {{ user.profile.birth_date }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="profile-form">
+            {% csrf_token %}
+            <fieldset>
+                <legend>Profile Info</legend>
+                {{ u_form.as_p }}
+                {{ p_form.as_p }}
+            </fieldset>
+            <button type="submit">Update</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+/* Alternative: Make it look like other nav links */
+nav form {
+    display: inline;
+}
+
+nav .logout-btn {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    text-decoration: none;
+    font: inherit;
+    padding: 0;
+    margin-left: 1rem;
+}

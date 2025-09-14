@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div class="notifications-container">
+        <div class="notifications-header">
+            <h2>Notifications</h2>
+            {% if notifications %}
+                <form method="POST" action="{% url 'notifications' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-mark-all-read">Mark all as read</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="notifications-list">
+            {% for notification in notifications %}
+                <a href="{{ notification.get_url }}" class="notification-item {% if not notification.is_read %}unread{% endif %}" data-notification-id="{{ notification.id }}">
+                    <img src="{{ notification.sender.profile.profile_pic.url }}" alt="Profile" class="notification-sender-img">
+                    <div class="notification-content">
+                        <p class="notification-message">{{ notification.get_message }}</p>
+                        <small class="notification-time">{{ notification.created|timesince }} ago</small>
+                    </div>
+                    {% if not notification.is_read %}
+                        <span class="notification-dot"></span>
+                    {% endif %}
+                </a>
+            {% empty %}
+                <div class="no-notifications">
+                    <p>No notifications yet.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const notificationItems = document.querySelectorAll('.notification-item.unread');
+    
+    notificationItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const notificationId = this.getAttribute('data-notification-id');
+            
+            // Mark as read via AJAX
+            fetch(`{% url 'mark-notification-read' 0 %}`.replace('0', notificationId), {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            }).catch(error => console.error('Error:', error));
+        });
+    });
+});
+</script>
+{% endblock %}

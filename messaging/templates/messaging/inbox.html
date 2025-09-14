@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load thread_extras %}
+{% block content %}
+<div class="container">
+    <div class="inbox-container">
+        <div class="inbox-header">
+            <h2>Messages</h2>
+            <button class="btn-new-message" id="newMessageBtn">New Message</button>
+        </div>
+
+        <div class="inbox-content">
+            <div class="threads-list">
+                {% if threads %}
+                    {% for thread in threads %}
+                        {% if thread.participant1 == user %}
+                            {% with other_user=thread.participant2 %}
+                                <a href="{% url 'thread' username=other_user.username %}" class="thread-item {% if thread|unread_count:user %}unread{% endif %}">
+                                    <img src="{{ other_user.profile.profile_pic.url }}" alt="Profile" class="thread-user-img">
+                                    <div class="thread-info">
+                                        <div class="thread-header">
+                                            <span class="thread-username">{{ other_user.username }}</span>
+                                            <span class="thread-time">{{ thread.updated|timesince }} ago</span>
+                                        </div>
+                                        <p class="thread-preview">
+                                            {% with last_message=thread.messages.last %}
+                                                {% if last_message %}
+                                                    {{ last_message.content|truncatewords:10 }}
+                                                {% else %}
+                                                    No messages yet
+                                                {% endif %}
+                                            {% endwith %}
+                                        </p>
+                                    </div>
+                                    {% if thread|unread_count:user %}
+                                        <span class="unread-badge">{{ thread|unread_count:user }}</span>
+                                    {% endif %}
+                                </a>
+                            {% endwith %}
+                        {% else %}
+                            {% with other_user=thread.participant1 %}
+                                <a href="{% url 'thread' username=other_user.username %}" class="thread-item {% if thread|unread_count:user %}unread{% endif %}">
+                                    <img src="{{ other_user.profile.profile_pic.url }}" alt="Profile" class="thread-user-img">
+                                    <div class="thread-info">
+                                        <div class="thread-header">
+                                            <span class="thread-username">{{ other_user.username }}</span>
+                                            <span class="thread-time">{{ thread.updated|timesince }} ago</span>
+                                        </div>
+                                        <p class="thread-preview">
+                                            {% with last_message=thread.messages.last %}
+                                                {% if last_message %}
+                                                    {{ last_message.content|truncatewords:10 }}
+                                                {% else %}
+                                                    No messages yet
+                                                {% endif %}
+                                            {% endwith %}
+                                        </p>
+                                    </div>
+                                    {% if thread|unread_count:user %}
+                                        <span class="unread-badge">{{ thread|unread_count:user }}</span>
+                                    {% endif %}
+                                </a>
+                            {% endwith %}
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    <div class="no-threads">
+                        <p>No messages yet. Start a conversation with someone you follow!</p>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Message Modal -->
+<div id="newMessageModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>New Message</h3>
+            <span class="close">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="following-list">
+                {% for follow in following %}
+                    <div class="following-item" data-username="{{ follow.following.username }}">
+                        <img src="{{ follow.following.profile.profile_pic.url }}" alt="Profile" class="following-user-img">
+                        <div class="following-info">
+                            <span class="following-username">{{ follow.following.username }}</span>
+                            <span class="following-name">{{ follow.following.get_full_name }}</span>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p>You're not following anyone yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('newMessageModal');
+    const btn = document.getElementById('newMessageBtn');
+    const span = document.querySelector('.close');
+    const followingItems = document.querySelectorAll('.following-item');
+
+    // Show modal when button is clicked
+    if (btn) {
+        btn.addEventListener('click', function() {
+            if (modal) {
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+        });
+    }
+
+    // Close modal when X is clicked
+    if (span) {
+        span.addEventListener('click', function() {
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+    }
+
+    // Close modal when clicking outside
+    if (modal) {
+        window.addEventListener('click', function(event) {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+    }
+
+    // Handle following item clicks
+    if (followingItems) {
+        followingItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const username = this.getAttribute('data-username');
+                if (username) {
+                    // Show loading animation
+                    this.innerHTML += '<span class="loading"></span>';
+                    
+                    // Redirect to thread
+                    setTimeout(() => {
+                        window.location.href = "{% url 'thread' username='USERNAME_PLACEHOLDER' %}".replace('USERNAME_PLACEHOLDER', username);
+                    }, 500);
+                }
+            });
+        });
+    }
+
+    // Auto-scroll threads list to bottom
+    const threadsList = document.querySelector('.threads-list');
+    if (threadsList) {
+        threadsList.scrollTop = threadsList.scrollHeight;
+    }
+});
+</script>
+{% endblock %}

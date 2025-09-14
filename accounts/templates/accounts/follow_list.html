@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container">
+    <div class="follow-list-container">
+        <h2>{{ title }}</h2>
+        
+        <div class="follow-list">
+            {% for relationship in relationships %}
+                {% if list_type == 'followers' %}
+                    {% with profile_user=relationship.follower %}
+                    <div class="follow-item">
+                        <img src="{{ profile_user.profile.profile_pic.url }}" alt="Profile" class="follow-item-img">
+                        <div class="follow-item-info">
+                            <a href="{% url 'user-profile' username=profile_user.username %}" class="follow-item-username">
+                                {{ profile_user.username }}
+                            </a>
+                            <p class="follow-item-bio">{{ profile_user.profile.bio|truncatewords:10 }}</p>
+                        </div>
+                        {% if user.is_authenticated and user != profile_user %}
+                            <div class="follow-item-actions">
+                                {% if user in profile_user.followers.all %}
+                                    <form method="POST" action="{% url 'unfollow-user' username=profile_user.username %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-unfollow-sm">Unfollow</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{% url 'follow-user' username=profile_user.username %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-follow-sm">Follow</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endwith %}
+                {% else %}
+                    {% with profile_user=relationship.following %}
+                    <div class="follow-item">
+                        <img src="{{ profile_user.profile.profile_pic.url }}" alt="Profile" class="follow-item-img">
+                        <div class="follow-item-info">
+                            <a href="{% url 'user-profile' username=profile_user.username %}" class="follow-item-username">
+                                {{ profile_user.username }}
+                            </a>
+                            <p class="follow-item-bio">{{ profile_user.profile.bio|truncatewords:10 }}</p>
+                        </div>
+                        {% if user.is_authenticated and user != profile_user %}
+                            <div class="follow-item-actions">
+                                {% if user in profile_user.followers.all %}
+                                    <form method="POST" action="{% url 'unfollow-user' username=profile_user.username %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-unfollow-sm">Unfollow</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{% url 'follow-user' username=profile_user.username %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-follow-sm">Follow</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endwith %}
+                {% endif %}
+            {% empty %}
+                <div class="no-follows">
+                    <p>No {{ list_type }} yet.</p>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <a href="{% url 'user-profile' username=user.username %}" class="back-to-profile">Back to Profile</a>
+    </div>
+</div>
+{% endblock %}

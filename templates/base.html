@@ -1,0 +1,168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SocialConnect - Stay Connected</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <a href="{% url 'home' %}" class="brand-link">
+                    <i class="fas fa-comments"></i>
+                    <span>SocialConnect</span>
+                </a>
+            </div>
+            
+            <div class="nav-search">
+                <form method="GET" action="{% url 'search' %}" class="search-form">
+                    
+                    <input type="text" name="q" placeholder="Search people and posts..." class="search-input">
+                
+                </form>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="{% url 'home' %}" class="nav-item">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </a>
+                <a href="{% url 'inbox' %}" class="nav-item">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                    <span id="unreadCount" class="nav-badge"></span>
+                </a>
+                <a href="{% url 'notifications' %}" class="nav-item">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                    <span id="notificationCount" class="nav-badge"></span>
+                </a>
+                <div class="nav-profile">
+                    <img src="{{ user.profile.profile_pic.url }}" alt="Profile" class="profile-img">
+                    <div class="profile-dropdown">
+                        <a href="{% url 'profile' %}"><i class="fas fa-user"></i> My Profile</a>
+                        <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" style="background:none;border:none;padding:0;color:inherit;cursor:pointer;">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-toggle">
+                <i class="fas fa-bars"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div class="mobile-menu">
+        <a href="{% url 'home' %}" class="mobile-nav-item">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+        </a>
+        <a href="{% url 'inbox' %}" class="mobile-nav-item">
+            <i class="fas fa-envelope"></i>
+            <span>Messages</span>
+        </a>
+        <a href="{% url 'notifications' %}" class="mobile-nav-item">
+            <i class="fas fa-bell"></i>
+            <span>Notifications</span>
+        </a>
+        <a href="{% url 'profile' %}" class="mobile-nav-item">
+            <i class="fas fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        {{ message }}
+                        <button class="alert-close">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2023 SocialConnect. All rights reserved.</p>
+            <div class="footer-links">
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+    
+    {% if user.is_authenticated %}
+    <script>
+    // Check for unread messages and notifications
+    function checkUnreadCounts() {
+        // Check unread messages
+        fetch('{% url "unread-count" %}', {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const unreadCount = document.getElementById('unreadCount');
+            if (data.unread_count > 0) {
+                unreadCount.textContent = data.unread_count;
+                unreadCount.style.display = 'flex';
+            } else {
+                unreadCount.style.display = 'none';
+            }
+        })
+        .catch(error => console.error('Error:', error));
+        
+        // Check unread notifications
+        fetch('{% url "unread-notifications" %}', {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const notificationCount = document.getElementById('notificationCount');
+            if (data.unread_count > 0) {
+                notificationCount.textContent = data.unread_count;
+                notificationCount.style.display = 'flex';
+            } else {
+                notificationCount.style.display = 'none';
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    // Check every 30 seconds
+    document.addEventListener('DOMContentLoaded', function() {
+        checkUnreadCounts();
+        setInterval(checkUnreadCounts, 30000);
+    });
+    </script>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-header">
+        <img class="profile-pic" src="{{ profile_user.profile.profile_pic.url }}" alt="Profile Picture">
+        <div class="profile-info">
+            <h2>{{ profile_user.username }}</h2>
+            <p class="profile-bio">{{ profile_user.profile.bio }}</p>
+            <p class="location"><i class="fas fa-map-marker-alt"></i> {{ profile_user.profile.location }}</p>
+            {% if profile_user.profile.birth_date %}
+                <p class="birth-date"><i class="fas fa-birthday-cake"></i> Born: {{ profile_user.profile.birth_date }}</p>
+            {% endif %}
+            
+            <div class="profile-stats">
+                <div class="profile-stat">
+                    <div class="stat-number">{{ profile_user.profile.get_followers_count }}</div>
+                    <div class="stat-label">Followers</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="stat-number">{{ profile_user.profile.get_following_count }}</div>
+                    <div class="stat-label">Following</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="stat-number">{{ profile_user.post_set.count }}</div>
+                    <div class="stat-label">Posts</div>
+                </div>
+            </div>
+            
+            <div class="profile-actions">
+                {% if user.is_authenticated and user != profile_user %}
+                    {% if is_following %}
+                        <form method="POST" action="{% url 'unfollow-user' username=profile_user.username %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-secondary"><i class="fas fa-user-minus"></i> Unfollow</button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{% url 'follow-user' username=profile_user.username %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-primary"><i class="fas fa-user-plus"></i> Follow</button>
+                        </form>
+                    {% endif %}
+                    <a href="{% url 'thread' username=profile_user.username %}" class="btn-message">
+                        <i class="fas fa-envelope"></i> Message
+                    </a>
+                {% endif %}
+                
+                {% if user == profile_user %}
+                    <a href="{% url 'profile' %}" class="btn-primary"><i class="fas fa-edit"></i> Edit Profile</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="user-posts">
+        <h3>Posts by {{ profile_user.username }}</h3>
+        <div class="posts-container">
+            {% for post in user_posts %}
+                <div class="post-card">
+                    <div class="post-header">
+                        <img src="{{ post.author.profile.profile_pic.url }}" alt="Profile" class="post-author-img">
+                        <div class="post-author-info">
+                            <a href="{% url 'user-profile' username=post.author.username %}" class="post-author">{{ post.author.username }}</a>
+                            <small class="post-date">{{ post.date_posted|timesince }} ago</small>
+                        </div>
+                        {% if user == post.author %}
+                        <div class="post-options">
+                            <button class="post-menu-btn"><i class="fas fa-ellipsis-h"></i></button>
+                            <div class="post-menu">
+                                <a href="{% url 'post-detail' post.id %}">View Post</a>
+                                <a href="#" class="edit-post" data-post-id="{{ post.id }}">Edit Post</a>
+                                <a href="{% url 'delete-post' post.id %}">Delete Post</a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="post-content">
+                        <p>{{ post.content }}</p>
+                        {% if post.image %}
+                            <img src="{{ post.image.url }}" alt="Post image" class="post-image">
+                        {% endif %}
+                    </div>
+                    
+                    <div class="post-actions-bar">
+                        <form class="like-form" data-post-id="{{ post.id }}">
+                            {% csrf_token %}
+                            <button type="button" class="like-btn {% if post.user_has_liked %}liked{% endif %}">
+                                <i class="fas fa-heart"></i>
+                                <span class="like-count">{{ post.like_set.count }}</span>
+                            </button>
+                        </form>
+                        <a href="{% url 'post-detail' post.id %}" class="comment-btn">
+                            <i class="fas fa-comment"></i> Comment
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="post-card text-center">
+                    <p>No posts yet.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
